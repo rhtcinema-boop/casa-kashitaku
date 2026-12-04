@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#f2f2f7">
 <title>casa 貸卓 — ボード</title>
 <link rel="icon" href="icon-180.png" type="image/png">
-<link rel="stylesheet" href="css/style.css?v=20261120212621">
+<link rel="stylesheet" href="css/style.css?v=20261205024739">
 <script>
   // 最新版チェック: 開いたとき・アプリに戻ったときに ver.txt を見て、新しければ自動で読み込み直す
-  window.KT_VER = '20261120212621';
+  window.KT_VER = '20261205024739';
   (function () {
     function check() {
       fetch('ver.txt?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
@@ -25,7 +25,7 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
   })();
 </script>
-<script src="js/lock.js?v=20261120212621"></script>
+<script src="js/lock.js?v=20261205024739"></script>
 <style>
   body { padding: 22px 26px 34px; overflow-wrap: anywhere; }
   header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; margin-bottom: 18px; }
@@ -123,11 +123,11 @@
   </aside>
 </div>
 
-<script src="config.js?v=20261120212621"></script>
-<script src="js/fit.js?v=20261120212621"></script>
-<script src="js/model.js?v=20261120212621"></script>
-<script src="js/api.js?v=20261120212621"></script>
-<script src="js/image.js?v=20261120212621"></script>
+<script src="config.js?v=20261205024739"></script>
+<script src="js/fit.js?v=20261205024739"></script>
+<script src="js/model.js?v=20261205024739"></script>
+<script src="js/api.js?v=20261205024739"></script>
+<script src="js/image.js?v=20261205024739"></script>
 <script>
 (() => {
   const K = Kashitaku, API = KashitakuAPI, CFG = KASHITAKU_CONFIG, PY = CFG.POINT_YEN || 10000;
@@ -137,7 +137,8 @@
   const n = v => v.toLocaleString('ja-JP');
   const sp = v => (v > 0 ? '+' : '') + n(v || 0);
   const qs = new URLSearchParams(location.search);
-  let date = qs.get('date') || K.todayJST();
+  const qDate = qs.get('date');
+  let date = /^\d{4}-\d{2}-\d{2}$/.test(qDate || '') ? qDate : K.todayJST(); // 日付の形の物だけ使う
   let state = null, agg = null, lastIds = new Set(), firstLoad = true;
 
   async function refresh() {
@@ -156,10 +157,10 @@
     $('#hDate').textContent = date;
     // 日付セレクタ
     const sel = $('#dateSel'); const dates = [...new Set([...(state.dates || []), date])].sort().reverse();
-    sel.innerHTML = dates.map(x => `<option value="${x}" ${x === date ? 'selected' : ''}>${x}</option>`).join('');
+    sel.innerHTML = dates.map(x => `<option value="${esc(x)}" ${x === date ? 'selected' : ''}>${esc(x)}</option>`).join('');
     // タイル
     $('#tiles').innerHTML = `
-      <div class="tile tour"><span>トーナメント 総エントリー ／ 残り</span><b>${t.tour.e + t.tour.re}<small>回</small> ／ ${t.tour.active}<small>人</small></b><i>エントリー ${t.tour.e} ／ リエントリー ${t.tour.re} ／ 1回 ${state.config.tourFee ?? 20}万</i></div>
+      <div class="tile tour"><span>トーナメント 総エントリー ／ 残り</span><b>${t.tour.e + t.tour.re}<small>回</small> ／ ${t.tour.active}<small>人</small></b><i>エントリー ${t.tour.e} ／ リエントリー ${t.tour.re} ／ 1回 ${esc(state.config.tourFee ?? 20)}万</i></div>
       <div class="tile tour"><span>プライズプール</span><b>${n(t.tour.in)}<small>万</small></b><i>${(() => { const pz = K.parsePrizes(state.config); return pz.length ? pz.map((v, i) => `${K.rankLabel(i)} ${n(v)}`).join(' ／ ') + ` ／ 計 ${n(pz.reduce((a, b) => a + b, 0))}` : `${K.fmtYen(t.tour.in, PY)} ／ 賞金済 ${n(t.tour.out)}万`; })()}</i></div>
       <div class="tile bac"><span>バカラ 店側</span><b class="${cls(-t.bac.pl)}">${sp(-t.bac.pl)}<small>万</small></b><i>IN ${n(t.bac.in)} ／ OUT ${n(t.bac.out)} ／ バカラディーラー 補充${n(d.bac.in)} 回収${n(d.bac.out)}<br><span class="${t.bacDiff ? 'minus' : 'plus'}">プレイヤー収支 ${sp(t.bac.pl)} ／ ディーラー収支 ${sp(d.bac.pl)} ／ 差額 ${sp(t.bacDiff)}${t.bacDiff ? ' ずれあり' : ' 一致'}</span></i></div>
       <div class="tile cash"><span>リング 店側</span><b class="${cls(-t.cash.pl)}">${sp(-t.cash.pl)}<small>万</small></b><i>IN ${n(t.cash.in)} ／ OUT ${n(t.cash.out)}</i></div>
@@ -186,7 +187,7 @@
       <td class="sep total ${cls(p.total)}">${sp(p.total)}</td>
       <td class="sep ins">${insTxt(p.bac.ins)}</td><td class="${p.bac.in ? '' : 'dimv'}">${n(p.bac.in)}</td><td class="${p.bac.out ? '' : 'dimv'}">${n(p.bac.out)}</td><td class="${cls(p.bac.pl)}">${sp(p.bac.pl)}</td>
       <td class="sep ins">${insTxt(p.cash.ins)}</td><td class="${p.cash.in ? '' : 'dimv'}">${n(p.cash.in)}</td><td class="${p.cash.out ? '' : 'dimv'}">${n(p.cash.out)}</td><td class="${cls(p.cash.pl)}">${sp(p.cash.pl)}</td>
-      <td class="sep ${p.tour.in ? '' : 'dimv'}">${n(p.tour.in)}</td><td class="${p.tour.e + p.tour.re ? '' : 'dimv'}">${p.tour.e + p.tour.re}${p.tour.re ? `<small style="color:var(--dim)"> (再${p.tour.re})</small>` : ''}</td><td class="c rk">${p.tour.rank || (p.tour.e + p.tour.re && !p.tour.alive ? '-' : '')}</td><td class="${p.tour.out ? '' : 'dimv'}">${n(p.tour.out)}</td><td class="${cls(p.tour.pl)}">${sp(p.tour.pl)}</td>
+      <td class="sep ${p.tour.in ? '' : 'dimv'}">${n(p.tour.in)}</td><td class="${p.tour.e + p.tour.re ? '' : 'dimv'}">${p.tour.e + p.tour.re}${p.tour.re ? `<small style="color:var(--dim)"> (再${p.tour.re})</small>` : ''}</td><td class="c rk">${esc(p.tour.rank || (p.tour.e + p.tour.re && !p.tour.alive ? '-' : ''))}</td><td class="${p.tour.out ? '' : 'dimv'}">${n(p.tour.out)}</td><td class="${cls(p.tour.pl)}">${sp(p.tour.pl)}</td>
     </tr>`).join('');
     if (!rows.length) html += `<tr><td colspan="16" class="empty">まだ入力はありません</td></tr>`;
     const dealerTotal = d.bac.pl;
@@ -210,7 +211,7 @@
     // フィード
     const nameOf = no => (state.players.find(p => Number(p.no) === Number(no)) || {}).name || '';
     const feed = [...state.txs].sort((a, b) => b.ts - a.ts).slice(0, 25);
-    $('#feed').innerHTML = feed.length ? feed.map(x => `<div class="row">${x.game === 'dealer' ? '' : `<b>No.${x.no}</b> ${esc(nameOf(x.no))} `}<span class="tag g-${x.game}">${K.describeTx(x)}</span><i>${new Date(x.ts).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}</i></div>`).join('') : '<div class="row" style="color:var(--dim)">まだ入力はありません</div>';
+    $('#feed').innerHTML = feed.length ? feed.map(x => `<div class="row">${x.game === 'dealer' ? '' : `<b>No.${esc(x.no)}</b> ${esc(nameOf(x.no))} `}<span class="tag g-${esc(x.game)}">${esc(K.describeTx(x))}</span><i>${new Date(x.ts).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}</i></div>`).join('') : '<div class="row" style="color:var(--dim)">まだ入力はありません</div>';
     $('#openSheet').href = CFG.SHEET_URL || '#';
   }
 

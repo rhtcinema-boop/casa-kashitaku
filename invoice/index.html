@@ -635,7 +635,7 @@ function pdfPages(file, room) {
     return loadPdfJs().then(function (lib) {
       var bin = atob(b64), u8 = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      return lib.getDocument({ data: u8, cMapUrl: PDFJS + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS + 'standard_fonts/' }).promise;
+      return lib.getDocument({ data: u8, cMapUrl: PDFJS + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS + 'standard_fonts/', isEvalSupported: false }).promise;
     }).then(function (pdf) {
       var n = pdf.numPages, take = Math.min(n, room), doc = { b64: b64, name: file.name, n: n }, out = [];
       var one = function (no) {

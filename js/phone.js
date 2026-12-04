@@ -118,7 +118,7 @@
       const p = playerOf(no), reg = isReg(no);
       const s = p[game];
       let st = '';
-      if (game === 'tour') { const n = s.e + s.re; if (n) st = s.alive ? `${n}回 ${s.in}万` : (s.rank ? `${s.rank} ${K.fmtPt(s.out)}` : s.out ? `賞金 ${K.fmtPt(s.out)}` : '飛び'); }
+      if (game === 'tour') { const n = s.e + s.re; if (n) st = s.alive ? `${n}回 ${s.in}万` : (s.rank ? `${esc(s.rank)} ${K.fmtPt(s.out)}` : s.out ? `賞金 ${K.fmtPt(s.out)}` : '飛び'); }
       else if (s.in || s.out) st = `${s.in}万${s.out ? ` → ${s.out}` : ''}`;
       const act = !!st;
       const out = p.home || (game === 'tour' ? (s.e + s.re > 0 && !s.alive) : !!s.done); // 帰宅・飛び・順位確定・OUT 済みは少し暗く
@@ -175,9 +175,9 @@
     const txs = [...state.txs].sort((a, b) => b.ts - a.ts);
     $('#logList').innerHTML = txs.length ? txs.map(t => `
       <div class="row">
-        <div class="t">${t.game === 'dealer' ? '' : `<b>No.${t.no}</b> ${esc(nameOf(Number(t.no)))} `}<span class="tag g-${t.game}">${K.describeTx(t)}</span>
+        <div class="t">${t.game === 'dealer' ? '' : `<b>No.${esc(t.no)}</b> ${esc(nameOf(Number(t.no)))} `}<span class="tag g-${esc(t.game)}">${esc(K.describeTx(t))}</span>
           <i>${new Date(t.ts).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}${t.by ? ` ・ ${esc(t.by)}` : ''}</i></div>
-        <button data-del="${t.id}">削除</button>
+        <button data-del="${esc(t.id)}">削除</button>
       </div>`).join('') : '<div class="empty">まだ入力はありません</div>';
   }
 
@@ -188,7 +188,7 @@
     const pl = v => `<b class="${cls(v)}">${K.signedPt(v)}</b>`;
     if (p.bac.in || p.bac.out) parts.push(`<span class="gchip g-bac"><em>バカラ</em>IN ${K.fmtPt(p.bac.in)} OUT ${K.fmtPt(p.bac.out)} ${pl(p.bac.pl)}</span>`);
     if (p.cash.in || p.cash.out) parts.push(`<span class="gchip g-cash"><em>リング</em>IN ${K.fmtPt(p.cash.in)} ${pl(p.cash.pl)}</span>`);
-    if (p.tour.e + p.tour.re) parts.push(`<span class="gchip g-tour"><em>トナメ</em>${p.tour.e + p.tour.re}回${p.tour.rank ? ` <b class="rk">${p.tour.rank}</b>` : ''} ${pl(p.tour.pl)}</span>`);
+    if (p.tour.e + p.tour.re) parts.push(`<span class="gchip g-tour"><em>トナメ</em>${p.tour.e + p.tour.re}回${p.tour.rank ? ` <b class="rk">${esc(p.tour.rank)}</b>` : ''} ${pl(p.tour.pl)}</span>`);
     return parts.join('') || 'まだ入力なし';
   }
   // ---------- プレイヤー一覧(全ゲーム終了ボタン付き) ----------
@@ -211,7 +211,7 @@
       const pend = pendingGames(p), chips = [];
       if (p.bac.in || p.bac.out) chips.push(`<span class="g-bac ${p.bac.done ? '' : 'live'}">バカラ ${p.bac.done ? '終了' : 'プレイ中'} ${K.signedPt(p.bac.pl)}</span>`);
       if (p.cash.in || p.cash.out) chips.push(`<span class="g-cash ${p.cash.done ? '' : 'live'}">リング ${p.cash.done ? '終了' : 'プレイ中'} ${K.signedPt(p.cash.pl)}</span>`);
-      if (p.tour.e + p.tour.re) chips.push(`<span class="g-tour ${p.tour.alive ? 'live' : ''}">トナメ ${p.tour.alive ? 'プレイ中' : (p.tour.rank || '飛び')} ${K.signedPt(p.tour.pl)}</span>`);
+      if (p.tour.e + p.tour.re) chips.push(`<span class="g-tour ${p.tour.alive ? 'live' : ''}">トナメ ${p.tour.alive ? 'プレイ中' : esc(p.tour.rank || '飛び')} ${K.signedPt(p.tour.pl)}</span>`);
       const any = chips.length;
       return `<div class="pl ${p.home ? 'gone' : ''}">
         <div class="no">${p.no}</div>
@@ -298,9 +298,9 @@
         <div><span>合計 IN</span><b>${s.in}<small> 万</small></b></div>
         <div><span>収支</span><b class="${cls(s.pl)}">${K.signedPt(s.pl)}</b></div></div>`;
       actsHtml = `<div class="acts">
-        <button class="btn in" data-act="entry">エントリー<br><small>${state.config.tourFee ?? 20}万</small></button>
-        <button class="btn re" data-act="reentry">リエントリー<br><small>${state.config.reentryFee ?? state.config.tourFee ?? 20}万</small></button>
-        <button class="btn bust full" data-act="bust" ${s.alive ? '' : 'disabled'}>${s.rank ? `${s.rank} で終了` : '飛び(順位を選ぶ)'}</button>${homeBtn}</div>`;
+        <button class="btn in" data-act="entry">エントリー<br><small>${esc(state.config.tourFee ?? 20)}万</small></button>
+        <button class="btn re" data-act="reentry">リエントリー<br><small>${esc(state.config.reentryFee ?? state.config.tourFee ?? 20)}万</small></button>
+        <button class="btn bust full" data-act="bust" ${s.alive ? '' : 'disabled'}>${s.rank ? `${esc(s.rank)} で終了` : '飛び(順位を選ぶ)'}</button>${homeBtn}</div>`;
     } else {
       statHtml = `<div class="stat">
         <div><span>合計 IN</span><b>${s.in}<small> 万</small></b></div>
@@ -310,7 +310,7 @@
     }
     // この人・このゲームの入力履歴(2回タップで削除)
     const mine = state.txs.filter(t => Number(t.no) === no && t.game === g).sort((a, b) => b.ts - a.ts);
-    const hist = mine.length ? `<div class="card log mini">${mine.map(t => `<div class="row"><div class="t">${t.type === 'prize' && t.table ? t.table + ' ' : ''}${(K.TYPES[t.type] || t.type)} ${t.type === 'bust' ? '' : `<b>${t.pt}万</b>`} <i style="display:inline;margin-left:6px">${new Date(t.ts).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}</i></div><button data-del="${t.id}">削除</button></div>`).join('')}</div>` : '';
+    const hist = mine.length ? `<div class="card log mini">${mine.map(t => `<div class="row"><div class="t">${t.type === 'prize' && t.table ? esc(t.table) + ' ' : ''}${esc(K.TYPES[t.type] || t.type)} ${t.type === 'bust' ? '' : `<b>${esc(t.pt)}万</b>`} <i style="display:inline;margin-left:6px">${new Date(t.ts).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}</i></div><button data-del="${esc(t.id)}">削除</button></div>`).join('')}</div>` : '';
     el.innerHTML = `<button class="close" data-close>✕</button>
       <h2 class="g-${g}">${no} ${esc(p.name)} <small><span class="tag">${K.GAMES[g]}</span></small></h2>
       ${home ? `<div class="pick-h home-h">帰宅: ${K.GAMES[g]}を終了<small>あと ${home.queue.length} ゲーム(${home.queue.map(x => K.GAMES[x]).join('・')})</small></div>` : ''}
@@ -328,7 +328,7 @@
     return `<div class="pick-h">順位を選んでください<small>残り ${remain}人${sugg >= 0 ? ` → この人は ${K.rankLabel(sugg)}` : ' → まだ入賞圏外'}</small></div>
       <div class="ranks">${prizes.map((v, i) => {
       const label = K.rankLabel(i), who = done[label];
-      return `<button class="btn rank ${i === sugg ? 'sugg' : ''}" data-rank="${i}" ${who != null ? 'disabled' : ''}><span>${label}</span><b>${K.fmtPt(v)}</b>${who != null ? `<i>済 ${who}番</i>` : ''}</button>`;
+      return `<button class="btn rank ${i === sugg ? 'sugg' : ''}" data-rank="${i}" ${who != null ? 'disabled' : ''}><span>${label}</span><b>${K.fmtPt(v)}</b>${who != null ? `<i>済 ${esc(who)}番</i>` : ''}</button>`;
     }).join('')}</div>
       <div class="acts"><button class="btn bust ${sugg < 0 ? 'sugg' : ''}" data-act="bustOut">圏外で飛び<br><small>賞金なし</small></button><button class="btn" data-padcancel>戻る</button></div>`;
   }
