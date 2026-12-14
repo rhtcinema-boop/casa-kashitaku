@@ -36,6 +36,7 @@
       { t: '収支', w: 100, a: 'right', v: p => sp(p.bac.pl), c: p => colorOf(p.bac.pl), tot: () => sp(t.bacDiff) });
     if (has.cash) cols.push(
       { t: 'リング IN', w: 110, a: 'right', hc: '#30b0c7', v: p => fp(p.cash.in), dim: p => !p.cash.in, tot: () => fp(t.cash.in) },
+      { t: 'OUT', w: 100, a: 'right', hc: '#30b0c7', v: p => fp(p.cash.out), dim: p => !p.cash.out, tot: () => fp(t.cash.out) },
       { t: '収支', w: 100, a: 'right', v: p => sp(p.cash.pl), c: p => colorOf(p.cash.pl), tot: () => sp(t.cash.pl) });
     if (has.tour) cols.push(
       { t: 'トナメ IN', w: 100, a: 'right', hc: '#5856d6', v: p => fp(p.tour.in), dim: p => !p.tour.in, tot: () => fp(t.tour.in) },
