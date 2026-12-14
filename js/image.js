@@ -12,7 +12,7 @@
     const to = opts.dealerTo != null && (dl.in || dl.out) ? Number(opts.dealerTo) : null;
     const rd = v => Math.round(v * 1000) / 1000;
     const players = agg.players.filter(p => p.bac.in || p.bac.out || p.cash.in || p.cash.out || p.tour.in || p.tour.out || p.name || p.no === to)
-      .map(p => p.no === to ? Object.assign({}, p, { name: (p.name || '(未登録)') + ' ＋ディーラー', bac: Object.assign({}, p.bac, { pl: rd(p.bac.pl + dl.pl) }), total: rd(p.total + dl.pl) }) : p);
+      .map(p => p.no === to ? Object.assign({}, p, { bac: Object.assign({}, p.bac, { pl: rd(p.bac.pl + dl.pl) }), total: rd(p.total + dl.pl) }) : p);
     const toP = to != null ? agg.players.find(p => p.no === to) : null;
     const fp = v => v.toLocaleString('ja-JP');
     const sp = v => (v > 0 ? '+' : '') + fp(v || 0);
