@@ -350,7 +350,7 @@
       <div class="quick">${quick.map(q => `<button data-q="${q}">+${q}</button>`).join('')}</div>
       <div class="keys">
         ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button data-k="${k}">${k}</button>`).join('')}
-        <button class="fn" data-k="neg">${pad.allowNeg ? '±' : ''}</button><button data-k="0">0</button><button class="fn" data-k="bs">⌫</button>
+        ${pad.dec ? `<button data-k="dot">.</button>` : `<button class="fn" data-k="neg">${pad.allowNeg ? '±' : ''}</button>`}<button data-k="0">0</button><button class="fn" data-k="bs">⌫</button>
       </div>
       <div class="confirm"><button class="btn" data-padcancel>戻る</button><button class="btn gold" data-padok ${n === 0 && !pad.allowZero ? 'disabled' : ''}>${label} ${n || pad.allowZero ? n + '万' : ''} 確定</button></div>
     </div>`;
@@ -381,7 +381,7 @@
       }
       pad = { type: 'rank', game: 'tour', home: true };
     } else {
-      pad = { type: 'out', game: g, value: '', allowNeg: false, neg: false, allowZero: true, home: true };
+      pad = { type: 'out', game: g, value: '', allowNeg: false, neg: false, allowZero: true, home: true, dec: g === 'cash' };
     }
     renderPanel();
   }
@@ -660,7 +660,7 @@
         pad = null; return startHome();
       }
       if (a === 'bustOut') { pad = null; if (home) return homeDone({ no: home.no, game: 'tour', type: 'bust', pt: 0 }, 'トーナメント 飛び(圏外)'); return sendClose({ no: openNo, game: 'tour', type: 'bust', pt: 0 }, '飛び(圏外)'); }
-      pad = { type: a, value: '', allowNeg: false, neg: false, allowZero: a === 'out' }; return renderPanel(); // OUT は 0 でも記録できる(帰宅を押さなくてよい)
+      pad = { type: a, value: '', allowNeg: false, neg: false, allowZero: a === 'out', dec: game === 'cash' && (a === 'out' || a === 'dep') }; return renderPanel(); // OUT は 0 でも記録できる(帰宅を押さなくてよい)
     }
     const rk = t.closest('[data-rank]');
     if (rk) {
@@ -680,11 +680,13 @@
       const key = k.dataset.k;
       if (key === 'bs') pad.value = pad.value.slice(0, -1);
       else if (key === 'neg') { if (pad.allowNeg) pad.neg = !pad.neg; }
+      else if (key === 'dot') { if (pad.dec && !pad.value.includes('.')) pad.value = (pad.value || '0') + '.'; } // リングの OUT・預入は千円単位(小数1桁)
+      else if (/\.\d$/.test(pad.value)) { /* 小数は1桁まで */ }
       else if (pad.value.length < 6) pad.value = (pad.value + key).replace(/^0+(?=\d)/, '');
       return openNo === 0 ? rerenderDealerPad() : renderPanel();
     }
     const q = t.closest('[data-q]');
-    if (q && pad) { pad.value = String(Number(pad.value || 0) + Number(q.dataset.q)); return openNo === 0 ? rerenderDealerPad() : renderPanel(); }
+    if (q && pad) { pad.value = String(K.round1(Number(pad.value || 0) + Number(q.dataset.q))); return openNo === 0 ? rerenderDealerPad() : renderPanel(); }
     if (t.closest('[data-padcancel]')) { pad = null; home = null; return openNo === 0 ? renderDealer() : renderPanel(); }
     if (t.closest('[data-padok]') && pad) {
       const n = Number(pad.value || 0) * (pad.neg ? -1 : 1);

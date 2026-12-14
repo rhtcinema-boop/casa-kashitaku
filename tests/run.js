@@ -475,6 +475,17 @@ test('取り消しの id は自分の入力を指す', async () => {
   assert.ok(st.txs.find(t => t.id === st._lastId));
 });
 
+test('リングの OUT は千円単位(小数1桁)でも合計がずれない', async () => {
+  const gas = loadGas(); const c = loadClient(gas);
+  await c.API.addTx(D, { no: 1, game: 'cash', type: 'in', pt: 10 });
+  await c.API.addTx(D, { no: 1, game: 'cash', type: 'dep', pt: 0.1 });
+  await c.API.addTx(D, { no: 1, game: 'cash', type: 'out', pt: 12.2 });
+  const v = c.API.view(D), a = c.K.aggregate(v.players, v.txs, v.config);
+  assert.strictEqual(a.players[0].cash.out, 12.3);
+  assert.strictEqual(a.players[0].cash.pl, 2.3);
+  assert.strictEqual(a.totals.cash.pl, 2.3);
+});
+
 (async () => {
   let ok = 0, ng = 0;
   for (const t of tests) {
