@@ -8,14 +8,19 @@
   function renderSummary(agg, date, opts) {
     opts = opts || {};
     const t = agg.totals, dl = agg.dealer.bac;
-    const players = agg.players.filter(p => p.bac.in || p.bac.out || p.cash.in || p.cash.out || p.tour.in || p.tour.out || p.name);
+    // opts.dealerTo: バカラディーラーの収支をつける人の会計札(その人のバカラ収支と合計収支に足す)
+    const to = opts.dealerTo != null && (dl.in || dl.out) ? Number(opts.dealerTo) : null;
+    const rd = v => Math.round(v * 1000) / 1000;
+    const players = agg.players.filter(p => p.bac.in || p.bac.out || p.cash.in || p.cash.out || p.tour.in || p.tour.out || p.name || p.no === to)
+      .map(p => p.no === to ? Object.assign({}, p, { name: (p.name || '(未登録)') + ' ＋ディーラー', bac: Object.assign({}, p.bac, { pl: rd(p.bac.pl + dl.pl) }), total: rd(p.total + dl.pl) }) : p);
+    const toP = to != null ? agg.players.find(p => p.no === to) : null;
     const fp = v => v.toLocaleString('ja-JP');
     const sp = v => (v > 0 ? '+' : '') + fp(v || 0);
     const colorOf = v => v > 0 ? '#007aff' : v < 0 ? '#ff3b30' : '#8e8e93';
     const DIM = 'rgba(60,60,67,.25)', BLACK = '#000000';
     // どのゲームに参加者がいたか
     const has = {
-      bac: agg.players.some(p => p.bac.in || p.bac.out),
+      bac: agg.players.some(p => p.bac.in || p.bac.out) || to != null,
       cash: agg.players.some(p => p.cash.in || p.cash.out),
       tour: agg.players.some(p => p.tour.e + p.tour.re),
     };
@@ -89,7 +94,7 @@
     const shop = [has.bac && `バカラ ${sp(-t.bac.pl)}`, has.cash && `リング ${sp(-t.cash.pl)}`, has.tour && `トーナメント ${sp(-t.tour.pl)}`].filter(Boolean);
     let fy = y + 20;
     if (shop.length) { fitFill(x, `店側収支   ${shop.join('   ')}`, 40, fy, W - 80); fy += 30; }
-    if (dl.in || dl.out) { fitFill(x, `バカラディーラー チップ   補充 ${fp(dl.in)} / 回収 ${fp(dl.out)}   差 ${sp(K.round1(dl.in - dl.out))}`, 40, fy, W - 80); fy += 26; }
+    if (dl.in || dl.out) { fitFill(x, `バカラディーラー チップ   補充 ${fp(dl.in)} / 回収 ${fp(dl.out)}   差 ${sp(K.round1(dl.in - dl.out))}${toP ? `   収支 ${sp(dl.pl)} は No.${toP.no} ${toP.name || ''} につけた` : ''}`, 40, fy, W - 80); fy += 26; }
     const pz = K.parsePrizes(agg.config);
     if (has.tour && pz.length) fitFill(x, `プライズ   ${pz.map((v, i) => `${K.rankLabel(i)} ${fp(v)}`).join('   ')}   (計 ${fp(pz.reduce((a, b) => a + b, 0))} / プール ${fp(t.tour.in)})`, 40, fy, W - 80);
     x.font = font(30, 700); x.fillStyle = colorOf(house);

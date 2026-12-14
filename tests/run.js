@@ -369,6 +369,26 @@ test('帰宅: ボタンを押したときだけ帰宅、また IN したら在�
   assert.ok(gas.mock.ss.getSheetByName(D), '日付タブも作れる');
 });
 
+test('帰宅の取り消し: 帰宅の記録を消すと在店に戻る。OUT 0 はそのまま残る', async () => {
+  const gas = loadGas(); const c = loadClient(gas);
+  await c.API.addTx(D, { no: 1, game: 'bac', type: 'in', pt: 10 });
+  await c.API.addTx(D, { no: 1, game: 'bac', type: 'out', pt: 0 });
+  let v = c.API.view(D), a = c.K.aggregate(v.players, v.txs, v.config);
+  assert.strictEqual(a.players[0].bac.done, true, 'OUT 0 で終了になる');
+  assert.strictEqual(a.players[0].home, false);
+  await c.API.addTx(D, { no: 1, game: 'home', type: 'home', pt: 0 });
+  await c.API.sync(D);
+  v = c.API.view(D);
+  const h = v.txs.find(t => t.type === 'home');
+  await c.API.undo(D, h.id);
+  v = c.API.view(D); a = c.K.aggregate(v.players, v.txs, v.config);
+  assert.strictEqual(a.players[0].home, false, '在店に戻る');
+  assert.strictEqual(a.players[0].bac.done, true, 'OUT はそのまま');
+  assert.strictEqual(a.players[0].total, -10);
+  await c.API.sync(D);
+  assert.strictEqual(gas.call.get(D).txs.length, 2, 'シートでも帰宅だけ消える');
+});
+
 test('通信が返ってこなくても同期は止まり続けず、あとで送れる', async () => {
   const gas = loadGas(); const c = loadClient(gas);
   await c.API.addTx(D, { no: 1, game: 'bac', type: 'in', pt: 10 });
@@ -464,3 +484,20 @@ test('取り消しの id は自分の入力を指す', async () => {
   console.log(`\n${ok} passed, ${ng} failed`);
   process.exit(ng ? 1 : 0);
 })();
+
+test('預入(リング): OUT に合算するが終了にはしない。最後の OUT と足される', async () => {
+  const gas = loadGas(); const c = loadClient(gas);
+  await c.API.addTx(D, { no: 1, game: 'cash', type: 'in', pt: 100 });
+  await c.API.addTx(D, { no: 1, game: 'cash', type: 'dep', pt: 30 });
+  let v = c.API.view(D), a = c.K.aggregate(v.players, v.txs, v.config);
+  assert.strictEqual(a.players[0].cash.out, 30); assert.strictEqual(a.players[0].cash.dep, 30);
+  assert.strictEqual(a.players[0].cash.done, false, '預入では終了にならない');
+  await c.API.addTx(D, { no: 1, game: 'cash', type: 'out', pt: 50 });
+  v = c.API.view(D); a = c.K.aggregate(v.players, v.txs, v.config);
+  assert.strictEqual(a.players[0].cash.out, 80, '預入 30 + OUT 50');
+  assert.strictEqual(a.players[0].cash.done, true);
+  assert.strictEqual(a.players[0].cash.pl, -20);
+  await c.API.sync(D);
+  const g = gas.call.get(D);
+  assert.strictEqual(g.txs.length, 3, '預入もシートに記録される');
+});

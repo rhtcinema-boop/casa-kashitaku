@@ -119,7 +119,7 @@
       const s = p[game];
       let st = '';
       if (game === 'tour') { const n = s.e + s.re; if (n) st = s.alive ? `${n}回 ${s.in}万` : (s.rank ? `${esc(s.rank)} ${K.fmtPt(s.out)}` : s.out ? `賞金 ${K.fmtPt(s.out)}` : '飛び'); }
-      else if (s.in || s.out) st = `${s.in}万${s.out ? ` → ${s.out}` : ''}`;
+      else if (s.in || s.out) st = s.out || !s.ins.length ? `${s.in}万${s.out ? ` → ${s.out}` : ''}` : `${s.ins.length}回 ${s.in}万`; // OUT 前は IN の回数と合計
       const act = !!st;
       const out = p.home || (game === 'tour' ? (s.e + s.re > 0 && !s.alive) : !!s.done); // 帰宅・飛び・順位確定・OUT 済みは少し暗く
       html += `<button class="cell g-${game} ${reg ? 'reg' : 'empty'} ${act ? 'act' : ''} ${out ? 'out' : ''}" data-no="${no}">
@@ -217,11 +217,12 @@
         <div class="no">${p.no}</div>
         <div><div class="nm">${esc(p.name || '(未登録)')}${any ? `<small class="${cls(p.total)}">${K.signedPt(p.total)}</small>` : ''}</div>
           <div class="chips">${chips.join('') || '<span>まだ遊んでいません</span>'}</div></div>
-        ${p.home ? `<button class="btn" disabled>帰宅済み</button>` : `<button class="btn ${pend.length ? 'gold' : ''}" data-endall="${p.no}">${pend.length ? '全ゲーム終了して帰宅' : '帰宅'}</button>`}
+        ${p.home ? `<button class="btn un" data-unhome="${p.no}">帰宅を取り消す</button>` : `<button class="btn ${pend.length ? 'gold' : ''}" data-endall="${p.no}">${pend.length ? '全ゲーム終了して帰宅' : '帰宅'}</button>`}
       </div>`;
     }).join('');
   }
   $('#plList').addEventListener('click', e => {
+    const u = e.target.closest('[data-unhome]'); if (u) return unHome(Number(u.dataset.unhome));
     const b = e.target.closest('[data-endall]'); if (!b) return;
     openSheet(Number(b.dataset.endall));
     startHome();
@@ -291,7 +292,7 @@
     const g = (pad && pad.game) || game; // 帰宅の途中は、いま終了させているゲーム
     const s = p[g];
     let statHtml, actsHtml;
-    const homeBtn = p.home ? `<button class="btn home full" disabled>帰宅済み</button>` : `<button class="btn home full" data-act="home">帰宅${pendingGames(p).length ? '(全ゲームを終了)' : ''}</button>`;
+    const homeBtn = p.home ? `<button class="btn home full" data-act="unhome">帰宅を取り消す</button>` : `<button class="btn home full" data-act="home">帰宅${pendingGames(p).length ? '(全ゲームを終了)' : ''}</button>`;
     if (g === 'tour') {
       statHtml = `<div class="stat">
         <div><span>回数</span><b>${s.e + s.re}<small> 回</small></b></div>
@@ -304,9 +305,10 @@
     } else {
       statHtml = `<div class="stat">
         <div><span>合計 IN</span><b>${s.in}<small> 万</small></b></div>
-        <div><span>OUT</span><b>${s.out}<small> 万</small></b></div>
+        <div><span>${s.dep ? '預入＋OUT' : 'OUT'}</span><b>${s.out}<small> 万</small></b></div>
         <div><span>収支</span><b class="${cls(s.pl)}">${K.signedPt(s.pl)}</b></div></div>`;
-      actsHtml = `<div class="acts"><button class="btn in" data-act="in">IN</button><button class="btn out" data-act="out">OUT</button>${homeBtn}</div>`;
+      // リングだけ: 途中の預入(OUT に合算、終了にはしない)
+      actsHtml = `<div class="acts"><button class="btn in" data-act="in">IN</button><button class="btn out" data-act="out">OUT</button>${g === 'cash' ? `<button class="btn out full" data-act="dep">預入<br><small>OUT に合算</small></button>` : ''}${homeBtn}</div>`;
     }
     // この人・このゲームの入力履歴(2回タップで削除)
     const mine = state.txs.filter(t => Number(t.no) === no && t.game === g).sort((a, b) => b.ts - a.ts);
@@ -334,13 +336,14 @@
   }
 
   function renderPad(p) {
-    const label = (pad.home ? K.GAMES[pad.game] + ' ' : '') + ({ in: 'IN', out: 'OUT', prize: '賞金', dealerIn: '補充', dealerOut: '回収' }[pad.type] || pad.type);
+    const label = (pad.home ? K.GAMES[pad.game] + ' ' : '') + ({ in: 'IN', out: 'OUT', dep: '預入', prize: '賞金', dealerIn: '補充', dealerOut: '回収' }[pad.type] || pad.type);
     const v = pad.value;
     const n = Number(v || 0) * (pad.neg ? -1 : 1);
     const s = p ? p[pad.game || game] : null;
     let after = '';
     if (s && pad.type === 'in') after = `合計 IN → <strong>${s.in + n}万</strong>`;
-    if (s && (pad.type === 'out' || pad.type === 'prize')) after = `収支 → <strong>${K.signedPt(s.out + n - s.in)}</strong>`;
+    if (s && (pad.type === 'out' || pad.type === 'prize')) after = `${s.dep ? `預入 ${s.dep}万 と合算 · ` : ''}収支 → <strong>${K.signedPt(K.round1(s.out + n - s.in))}</strong>`;
+    if (s && pad.type === 'dep') after = `預入 合計 → <strong>${K.round1((s.dep || 0) + n)}万</strong>`;
     const quick = pad.type === 'in' || pad.type === 'dealerIn' ? [10, 20, 30, 50, 100] : [50, 100, 200, 300, 500];
     return `<div class="pad show">
       <div class="disp"><div><div class="lbl">${label}</div><b class="num">${pad.neg ? '-' : ''}${v || 0}<small> 万</small></b></div><small>${after}</small></div>
@@ -382,6 +385,21 @@
     }
     renderPanel();
   }
+  // 帰宅の取り消し: 最後の IN・エントリーより後の「帰宅」の記録を消す(OUT や順位はそのまま)
+  async function unHome(no) {
+    if (busy) return; busy = true;
+    try {
+      const mine = state.txs.filter(t => t.game !== 'dealer' && Number(t.no) === no).sort((a, b) => a.ts - b.ts);
+      let ids = [];
+      for (const t of mine) { if (t.type === 'home') ids.push(t.id); else if (t.type === 'in' || t.type === 'entry' || t.type === 'reentry') ids = []; }
+      let st = null;
+      for (const id of ids) st = await API.undo(date, id);
+      if (st) await refresh(st);
+      const p = playerOf(no);
+      toast(`No.${p.no} ${esc(p.name)} 帰宅を取り消しました`, '');
+    } catch (e) { toast('取り消せませんでした', e.message, true); }
+    finally { busy = false; }
+  }
   async function homeDone(tx, label) { await send(tx, label); home.queue.shift(); nextHome(); }
 
   // ---------- 送信 ----------
@@ -399,6 +417,7 @@
       if (p) {
         const s = p[tx.game];
         if (tx.game === 'tour') t2 = `合計 ${s.e + s.re}回 · IN ${s.in}万 · 収支 ${K.signedPt(s.pl)}`;
+        else if (tx.type === 'in') t2 = `IN ${s.ins.length}回 · 合計 ${s.in}万 · 収支 ${K.signedPt(s.pl)}`;
         else t2 = `合計 IN ${s.in}万 · OUT ${s.out}万 · 収支 ${K.signedPt(s.pl)}`;
       } else {
         const d = agg.dealer[tx.table || 'bac'];
@@ -631,6 +650,7 @@
         if (!K.parsePrizes(state.config).length) return sendClose({ no: openNo, game: 'tour', type: 'bust', pt: 0 }, '飛び');
         pad = { type: 'rank' }; return renderPanel();
       }
+      if (a === 'unhome') { const no = openNo; closeSheet(); return unHome(no); }
       if (a === 'home') {
         if (!pendingGames(playerOf(openNo)).length && !act.classList.contains('arm')) { // すぐ記録される帰宅は、もう一度押して確定
           act.classList.add('arm'); act.textContent = 'もう一度押すと帰宅';
@@ -640,7 +660,7 @@
         pad = null; return startHome();
       }
       if (a === 'bustOut') { pad = null; if (home) return homeDone({ no: home.no, game: 'tour', type: 'bust', pt: 0 }, 'トーナメント 飛び(圏外)'); return sendClose({ no: openNo, game: 'tour', type: 'bust', pt: 0 }, '飛び(圏外)'); }
-      pad = { type: a, value: '', allowNeg: false, neg: false }; return renderPanel();
+      pad = { type: a, value: '', allowNeg: false, neg: false, allowZero: a === 'out' }; return renderPanel(); // OUT は 0 でも記録できる(帰宅を押さなくてよい)
     }
     const rk = t.closest('[data-rank]');
     if (rk) {
@@ -677,7 +697,7 @@
       }
       const no = openNo;
       closeSheet();
-      const label = { in: `IN ${n}万`, out: `OUT ${n}万`, prize: `賞金 ${n}万` }[p.type];
+      const label = { in: `IN ${n}万`, out: `OUT ${n}万`, dep: `預入 ${n}万`, prize: `賞金 ${n}万` }[p.type];
       return send({ no, game, type: p.type === 'prize' ? 'prize' : p.type, pt: n }, label);
     }
   });
@@ -832,12 +852,30 @@
     if (!confirm('本当に消去しますか?')) return;
     try { await refresh(await API.clearDay(date)); rosterSig = null; refresh(); toast('消去しました', ''); } catch (e) { toast('消去できませんでした', e.message, true); }
   });
-  $('#makeImage').addEventListener('click', async () => {
-    const c = KashitakuImage.renderSummary(agg, date);
+  // 収支の画像: バカラディーラーの入力があれば、その収支を誰につけるかを先に聞く
+  let dealTo = null; // 前に選んだ人(同じ日のあいだ覚えておく)
+  $('#makeImage').addEventListener('click', () => {
+    const d = agg.dealer.bac;
+    if (!(d.in || d.out)) return makeImage(null);
+    const list = agg.players.filter(p => p.name || p.bac.in || p.bac.out);
+    openNo = -2; pad = null; $('#sheet').classList.add('show');
+    $('#panel').innerHTML = `<button class="close" data-close>✕</button>
+      <h2 class="g-dealer">ディーラー収支 <small><span class="tag ${cls(d.pl)}">${K.signedPt(d.pl)}</span></small></h2>
+      <div class="pick-h">誰につけますか<small>選んだ人のバカラ収支と合計収支に足して、画像を作ります</small></div>
+      <div class="dealto">${list.map(p => `<button class="btn ${dealTo === p.no ? 'sugg' : ''}" data-dealto="${p.no}"><span>${p.no}</span><b>${esc(p.name || '(未登録)')}</b></button>`).join('')}</div>
+      <div class="acts"><button class="btn full" data-dealto="">誰にもつけない</button></div>`;
+  });
+  $('#sheet').addEventListener('click', e => {
+    const b = e.target.closest('[data-dealto]'); if (!b) return;
+    const to = b.dataset.dealto === '' ? null : Number(b.dataset.dealto);
+    dealTo = to; closeSheet(); makeImage(to);
+  });
+  async function makeImage(dealerTo) {
+    const c = KashitakuImage.renderSummary(agg, date, { dealerTo });
     $('#preview').innerHTML = ''; $('#preview').appendChild(c);
     const r = await KashitakuImage.shareCanvas(c, `casa貸卓_${date}.png`);
     if (r === 'downloaded') toast('画像を保存しました', '写真/ダウンロードを確認してください');
-  });
+  }
 
   $('#syncBtn').addEventListener('click', () => doSync(false));
   // お知らせはタップで閉じる(取り消しボタン以外)

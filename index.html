@@ -14,10 +14,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-180.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=20261214225258">
+<link rel="stylesheet" href="css/style.css?v=20261215030646">
 <script>
   // 最新版チェック: 開いたとき・アプリに戻ったときに ver.txt を見て、新しければ自動で読み込み直す
-  window.KT_VER = '20261214225258';
+  window.KT_VER = '20261215030646';
   (function () {
     function check() {
       fetch('ver.txt?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
@@ -33,8 +33,8 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
   })();
 </script>
-<script src="js/tapguard.js?v=20261214225258"></script>
-<script src="js/lock.js?v=20261214225258"></script>
+<script src="js/tapguard.js?v=20261215030646"></script>
+<script src="js/lock.js?v=20261215030646"></script>
 <style>
   body { user-select: none; -webkit-user-select: none; overscroll-behavior: none; overflow-wrap: anywhere; }
   .wrap { margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-right)) calc(var(--sab) + 104px) max(16px, env(safe-area-inset-left)); }
@@ -186,6 +186,11 @@
   .ranks .rank b { font-size: clamp(24px, 4.2vw, 34px); font-weight: 700; }
   .ranks .rank i { font-style: normal; font-size: 12px; color: var(--text2); }
   .ranks .rank[disabled] { opacity: .35; }
+  .dealto { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 10px; max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px; }
+  .dealto .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; background: var(--card); color: var(--text); box-shadow: var(--shadow); border-radius: 14px; min-width: 0; }
+  .dealto .btn span { font-size: 13px; color: var(--text2); font-weight: 700; }
+  .dealto .btn b { font-size: 16px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dealto .btn.sugg { box-shadow: inset 0 0 0 3px var(--blue), var(--shadow); }
   .ranks .rank.sugg, .acts .btn.sugg { box-shadow: inset 0 0 0 3px var(--blue), var(--shadow); }
   .pick-h { font-size: 20px; font-weight: 700; margin: 4px 2px 12px; }
   .pick-h small { display: block; font-size: 15px; font-weight: 500; color: var(--text2); margin-top: 2px; }
@@ -275,7 +280,8 @@
   .pl-list .pl .chips span { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--fill); color: var(--c, var(--text2)); }
   .pl-list .pl .chips span.live { background: var(--blue-tint); }
   .pl-list .pl .btn { padding: 12px 14px; font-size: 16px; white-space: normal; max-width: 120px; }
-  .pl-list .pl.gone { opacity: .55; }
+  .pl-list .pl.gone > :not(.btn) { opacity: .55; }
+  .pl-list .pl .btn.un { max-width: none; white-space: nowrap; }
   .pl-list .pl .chips span { white-space: nowrap; }
   @media (max-width: 560px) {
     .pl-list .pl { grid-template-columns: 36px minmax(0, 1fr); row-gap: 10px; }
@@ -559,11 +565,11 @@
 
 <div class="toast" id="toast" data-float><div><div class="t1" id="toastT1"></div><div class="t2" id="toastT2"></div></div><button class="btn ghost" id="toastUndo">取り消し</button></div>
 
-<script src="config.js?v=20261214225258"></script>
-<script src="js/fit.js?v=20261214225258"></script>
-<script src="js/model.js?v=20261214225258"></script>
-<script src="js/api.js?v=20261214225258"></script>
-<script src="js/image.js?v=20261214225258"></script>
-<script src="js/phone.js?v=20261214225258"></script>
+<script src="config.js?v=20261215030646"></script>
+<script src="js/fit.js?v=20261215030646"></script>
+<script src="js/model.js?v=20261215030646"></script>
+<script src="js/api.js?v=20261215030646"></script>
+<script src="js/image.js?v=20261215030646"></script>
+<script src="js/phone.js?v=20261215030646"></script>
 </body>
 </html>

@@ -3,13 +3,13 @@
 // 1万 = 1万円。IN は買い込み/エントリー、OUT は精算/賞金。ディーラーは game='dealer' で IN=補充(+/-)、OUT=回収。
 (function (g) {
   const GAMES = { bac: 'バカラ', cash: 'リング', tour: 'トーナメント', dealer: 'バカラディーラー' };
-  const TYPES = { in: 'IN', out: 'OUT', entry: 'エントリー', reentry: 'リエントリー', prize: '賞金', bust: '飛び', home: '帰宅' };
+  const TYPES = { in: 'IN', out: 'OUT', entry: 'エントリー', reentry: 'リエントリー', prize: '賞金', bust: '飛び', home: '帰宅', dep: '預入' };
 
   function emptyPlayer(no, name) {
     return {
       no, name: name || '',
       bac: { ins: [], in: 0, out: 0, pl: 0, done: false },
-      cash: { ins: [], in: 0, out: 0, pl: 0, done: false },
+      cash: { ins: [], in: 0, out: 0, pl: 0, done: false, dep: 0 }, // dep: 途中の預入(OUT に合算済み)
       tour: { e: 0, re: 0, ins: [], in: 0, out: 0, pl: 0, alive: false, rank: '' },
       total: 0,
       home: false,   // 帰宅ボタンを押した(また IN・エントリーしたら在店に戻る)
@@ -21,6 +21,7 @@
     const map = new Map();
     players.forEach(p => map.set(Number(p.no), emptyPlayer(Number(p.no), p.name)));
     const dealer = { bac: { ins: [], in: 0, out: 0, pl: 0 }, cash: { ins: [], in: 0, out: 0, pl: 0 } };
+    const rd0 = v => Math.round(v * 1000) / 1000;
     const sorted = [...txs].sort((a, b) => a.ts - b.ts);
     for (const t of sorted) {
       const pt = Number(t.pt) || 0;
@@ -42,6 +43,7 @@
       } else if (t.game === 'bac' || t.game === 'cash') {
         const s = p[t.game];
         if (t.type === 'in') { s.ins.push(pt); s.in += pt; s.done = false; } else if (t.type === 'out') { s.out += pt; s.done = true; } // OUT したら終了、また IN したら復帰
+        else if (t.type === 'dep') { s.out += pt; s.dep = rd0((s.dep || 0) + pt); } // 預入(リング): OUT に合算するが、終了にはしない
       }
     }
     const rd = v => Math.round(v * 1000) / 1000; // 小数の賞金(166.8万など)の足し算誤差を消す
