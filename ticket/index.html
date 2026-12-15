@@ -11,7 +11,7 @@
 <style>
 /* AMATERAS のチケット獲得者報告フォームを、写真から埋めるページ。送信は Google フォーム側で人が押す。 */
 :root{--bg:#eef1f6;--panel:#fff;--fg:#101418;--muted:#434b57;--line:#dde2ea;--blue:#0068d6;--blue-soft:#e3effc;
- --warn:#8f4300;--warn-bg:#fff1d6;--warn-line:#d98a1f;--bad:#b3121d;
+ --warn:#6b3200;--warn-bg:#fff1d6;--warn-line:#d98a1f;--bad:#b3121d;
  --font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -198,7 +198,8 @@ function fill(w,p){
 function show(w,pic){if(pic.src){w.shot.querySelector('img').src=pic.src;w.shot.hidden=false;w.shot.parentNode.classList.add('pic')}}
 function read(w,pic){
   w.busy=true;w.note='';w.retry=null;draw();
-  return ask(pic).then(function(ps){
+  // 混雑のときは、3秒おいて自動でもう1回だけ読む
+  return ask(pic).catch(function(e){if(!/混み合/.test(e.message))throw e;return new Promise(function(z){setTimeout(z,3000)}).then(function(){return ask(pic)})}).then(function(ps){
     if(wins.indexOf(w)<0)return;
     fill(w,ps[0]||{});
     // 1枚に何人も写っているときは、人数分の枠に分ける
