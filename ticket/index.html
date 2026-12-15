@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-title" content="チケット報告">
+<meta name="theme-color" content="#eef1f6">
+<title>チケット報告</title>
+<style>
+/* AMATERAS のチケット獲得者報告フォームを、写真から埋めるページ。送信は Google フォーム側で人が押す。 */
+:root{--bg:#eef1f6;--panel:#fff;--fg:#101418;--muted:#434b57;--line:#dde2ea;--blue:#0068d6;--blue-soft:#e3effc;
+ --warn:#8f4300;--warn-bg:#fff1d6;--warn-line:#d98a1f;--bad:#b3121d;
+ --font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.6;letter-spacing:.02em;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.photo:focus-within{outline:3px solid #7ab5f5;outline-offset:2px}
+main{max-width:600px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px 24px}
+header h1{font-size:24px;line-height:1.4;margin:0 0 16px;font-weight:700}
+section{background:var(--panel);border-radius:16px;padding:16px;margin-bottom:16px}
+.fld{display:block;font-size:15px;color:var(--muted)}
+.in{display:block;width:100%;min-width:0;min-height:48px;margin-top:4px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:17px;color:var(--fg);appearance:none;-webkit-appearance:none}
+select.in{padding-right:32px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%235b6370' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center}
+textarea.in{resize:none;overflow:hidden;line-height:30px;height:48px;overflow-wrap:anywhere}
+.in.need{border-color:var(--warn-line);background-color:var(--warn-bg)}
+.in.id{font-family:ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.06em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.base>*+*{margin-top:12px}
+.stores{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+.pick{min-height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px;padding:0 4px;white-space:nowrap}
+.pick[aria-pressed=true]::before{content:'✓ ';font-size:14px}
+.pick[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.stores.need .pick{border-color:var(--warn-line);background:var(--warn-bg)}
+.date{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-top:4px}
+.date .in{margin:0;height:48px;line-height:30px}
+.date .in::-webkit-date-and-time-value{text-align:left;margin:0;line-height:30px;min-height:30px}
+@media (max-width:374px){.date{grid-template-columns:1fr 1fr}.date .in{grid-column:1/-1}}
+.date .pick{padding:0 12px;min-width:72px}
+.photo{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:128px;border:2px dashed #9cc3ee;border-radius:16px;background:var(--panel);color:var(--blue);font-size:20px;font-weight:700;margin-bottom:16px;cursor:pointer}
+.photo svg{width:32px;height:32px;flex:none}
+.photo.more{min-height:56px;font-size:17px}
+.photo.more svg{width:24px;height:24px}
+.photo.over{background:var(--blue-soft)}
+.photo input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.win .head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.win h2{flex:1;margin:0;font-size:17px;font-weight:700}
+.del{min-height:44px;min-width:56px;border:0;background:none;color:var(--bad);font-size:15px;margin:-8px -8px -8px 0}
+.who{display:grid;grid-template-columns:1fr;gap:12px}
+.who.pic{grid-template-columns:116px 1fr}
+.shot{display:block;width:100%;height:100%;min-height:164px;max-height:164px;padding:0;border:0;border-radius:12px;background:#20262e;overflow:hidden;cursor:zoom-in;position:relative}
+.shot img{width:100%;height:100%;object-fit:contain;display:block}
+.shot span{position:absolute;left:0;right:0;bottom:0;text-align:center;background:rgba(0,0,0,.72);color:#fff;font-size:15px;line-height:1;padding:8px}
+.who .fld+.fld,.who+.two{margin-top:12px}
+.who>div{min-width:0}
+.msg{margin:0 0 12px;padding:8px 12px;border-radius:12px;font-size:15px;background:var(--warn-bg);color:var(--warn);display:flex;align-items:center;gap:8px}
+.msg.read{background:var(--blue-soft);color:#004fa3}
+.msg.kana{font-family:ui-monospace,'SF Mono',Menlo,monospace}
+.msg button{margin-left:auto;min-height:36px;padding:0 12px;border:1px solid currentColor;border-radius:99px;background:none;white-space:nowrap;font-size:14px}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .9s linear infinite;flex:none}
+@keyframes r{to{transform:rotate(1turn)}}
+.hand{display:block;margin:0 auto 8px;min-height:44px;padding:0 16px;border:0;background:none;color:var(--blue);font-size:16px}
+footer{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+footer>div{max-width:568px;margin:0 auto}
+.left{margin:0;text-align:center}
+.left button{min-height:44px;margin:-4px 0 4px;border:0;background:none;color:var(--warn);font-size:15px;line-height:1.5}
+.left span{display:inline-block}
+.go{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:16px;background:var(--blue);color:#fff;font-size:18px;font-weight:700;text-decoration:none;width:100%;border:0}
+.go.off{background:#c3cad4;color:#3c434d}
+dialog{border:0;padding:0;color:inherit}
+dialog::backdrop{background:rgba(10,16,24,.6)}
+#view{width:100vw;height:100dvh;max-width:none;max-height:none;background:#000;overflow:auto}
+#view img{display:block;width:100%;max-width:900px;margin:0 auto;min-height:100dvh;object-fit:contain}
+#view button{position:fixed;right:16px;top:calc(12px + env(safe-area-inset-top));min-height:44px;padding:0 20px;border:0;border-radius:99px;background:#fff;color:#111;font-weight:700}
+#after{width:min(92vw,420px);border-radius:20px;background:#fff;padding:24px}
+#after h2{margin:0 0 12px;font-size:20px;line-height:1.5}
+#after ol{margin:0 0 20px;padding-left:24px}
+#after li{padding:4px 0}
+#after .row{display:grid;gap:8px}
+#after .sub{min-height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+.nb{display:inline-block}
+</style>
+</head>
+<body>
+<main>
+  <header><h1><span class="nb">AMATERAS</span> <span class="nb">チケット報告</span></h1></header>
+  <section class="base">
+    <div><span class="fld" id="lblStore">店舗</span><div class="stores" id="stores" role="group" aria-labelledby="lblStore"></div></div>
+    <label class="fld">担当者<input class="in" id="staff" autocomplete="off" maxlength="30"></label>
+    <div><label class="fld" for="day">開催日</label>
+      <div class="date"><input class="in" id="day" type="date"><button class="pick" type="button" id="yest">昨日</button><button class="pick" type="button" id="today">今日</button></div></div>
+  </section>
+  <div id="wins"></div>
+  <label class="photo" id="photo"><input type="file" id="file" accept="image/*" multiple>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+    <span id="photoText">写真を入れる</span></label>
+  <button class="hand" type="button" id="hand">写真なしで1人足す</button>
+</main>
+<footer><div><p class="left" role="status"><button type="button" id="left"></button></p><a class="go off" id="go" role="button" aria-disabled="true" tabindex="0">フォームを開く</a></div></footer>
+<dialog id="view" aria-label="写真"><img id="viewImg" alt="添付した写真"><button type="button">閉じる</button></dialog>
+<dialog id="after" aria-labelledby="afterT"><h2 id="afterT">開いたフォームで送信</h2>
+  <ol><li><span class="nb">下書きの確認が出たら</span><b class="nb">「続行」</b></li><li><b class="nb">「次へ」</b><span class="nb">を <span id="times"></span>回</span></li><li><b class="nb">「送信」</b></li></ol>
+  <div class="row"><button type="button" class="go" id="fresh">送信した（入力を消す）</button><button type="button" class="sub" id="back">入力に戻る</button></div></dialog>
+<template id="tpl"><section class="win"><div class="head"><h2></h2><button type="button" class="del">消す</button></div>
+  <p class="msg" hidden></p>
+  <div class="who"><button type="button" class="shot" hidden><img alt="写真を拡大"><span>拡大</span></button><div>
+  <label class="fld">登録名<textarea class="in name" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60"></textarea></label>
+  <label class="fld">Waitinglist ID<textarea class="in id" rows="1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40"></textarea></label></div></div>
+  <div class="two"><label class="fld">順位<select class="in rank"></select></label><label class="fld">獲得枚数<select class="in num"></select></label></div></section></template>
+<script>
+(function(){
+'use strict';
+var API='https://script.google.com/macros/s/AKfycbx7QWD5YKKV45DEEBYmDwhxWFfLDeibupcTuJOSVYxOcd2IuL3_Bnz2cJbHrsLUr_Xi/exec';
+var FORM='https://docs.google.com/forms/d/e/1FAIpQLSeBZM3JOziia5Y_KRr-8UEyW0h1rgaCSqFxh0JN_sv5aRJ7uQ/viewform';
+var STORES=['上野','渋谷','札幌','大宮'];
+// フォームの質問番号（2026-12-16 に本物のフォームから取得）。フォームが作り直されたらここを直す。
+var HEAD={store:829991124,staff:298840009,day:1694303439};
+// 1人分: 順位, 枚数, 登録名, ID, 確認チェック, 次の獲得者（10人目には無い）
+var P=[[1627162180,511550820,1879775619,1528419670,1159925387,2104637415],
+[1551886483,595198446,1704835193,1343716520,56698845,1032359401],
+[1814201272,1674339878,960314506,1506707190,379041695,1744920464],
+[1753221864,386579465,776746925,1103406203,1398887101,542627598],
+[1291267818,1928846169,1284860769,1761416206,1799492123,1832610797],
+[764137389,779545322,1096360638,1083864444,1435602833,1962381672],
+[1047046934,966319317,1643661599,2014322259,633989673,1370408209],
+[1373807195,509246312,704798025,431685460,1612799925,1413163803],
+[106852686,1075755950,169545834,1297476054,1214582218,668087270],
+[1021306706,663947228,1677832863,1240173045,211848177,0]];
+var CHECK='Waitinglist登録名とIDを入力、または両方が鮮明に読める写真を添付しました。';
+var MAX=10,$=function(i){return document.getElementById(i)},wins=[],store='',seq=0;
+var mem={get:function(k){try{return localStorage.getItem('ticket.'+k)||''}catch(e){return ''}},set:function(k,v){try{localStorage.setItem('ticket.'+k,v)}catch(e){}}};
+
+function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function dayAt(n){var d=new Date();d.setDate(d.getDate()+n);return ymd(d)}
+function opts(sel,n,unit){sel.add(new Option('選ぶ',''));for(var i=1;i<=n;i++)sel.add(new Option(i+unit,i+unit))}
+
+STORES.forEach(function(s){var b=document.createElement('button');b.type='button';b.className='pick';b.textContent=s;b.onclick=function(){store=s;mem.set('store',s);draw()};$('stores').append(b)});
+store=STORES.indexOf(mem.get('store'))>=0?mem.get('store'):'';
+$('staff').value=mem.get('staff');$('day').value=dayAt(0);
+$('staff').oninput=function(){mem.set('staff',this.value.trim());draw()};
+$('day').oninput=draw;
+$('yest').onclick=function(){$('day').value=dayAt(-1);draw()};
+$('today').onclick=function(){$('day').value=dayAt(0);draw()};
+
+/** 獲得者を1人足す */
+function add(){
+  if(wins.length>=MAX)return null;
+  undo=null;
+  var el=$('tpl').content.firstElementChild.cloneNode(true),q=function(c){return el.querySelector(c)};
+  var w={key:++seq,el:el,name:q('.name'),id:q('.id'),rank:q('.rank'),num:q('.num'),msg:q('.msg'),shot:q('.shot'),busy:false,note:'',retry:null};
+  opts(w.rank,10,'位');opts(w.num,60,'枚');
+  // 順位は、まだ使っていない一番上の順位を仮に入れる（並べた順＝順位）
+  for(var r=1;r<=10;r++){if(!wins.some(function(o){return o.rank.value===r+'位'})){w.rank.value=r+'位';break}}
+  [w.name,w.id,w.rank,w.num].forEach(function(f){f.oninput=function(){if(f===w.name||f===w.id){f.dataset.touched=1;if(/[\r\n]/.test(f.value))f.value=f.value.replace(/[\r\n]+/g,'')}if(w.note&&w.name.value.trim()&&w.id.value.trim())w.note='';draw()}});
+  q('.del').onclick=function(){wins=wins.filter(function(o){return o!==w});el.remove();draw()};
+  w.shot.onclick=function(){$('viewImg').src=w.shot.querySelector('img').src;$('view').showModal()};
+  wins.push(w);$('wins').append(el);return w;
+}
+$('hand').onclick=function(){var w=add();draw();if(w)w.name.focus()};
+
+/** 写真を縮めて、送る形にする。開けない形式（パソコンの HEIC など）はそのまま送る */
+function shrink(file){
+  return new Promise(function(ok,ng){
+    var u=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){
+      var s=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));
+      var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(u);var d=c.toDataURL('image/jpeg',.88);ok({src:d,mime:'image/jpeg',b64:d.split(',')[1]});
+    };
+    im.onerror=function(){
+      URL.revokeObjectURL(u);
+      var m=/\.hei[cf]$/i.test(file.name)?'image/heic':file.type;
+      if(!/^image\/hei[cf]$/.test(m))return ng(new Error('この写真は開けませんでした'));
+      var r=new FileReader();r.onload=function(){ok({src:'',mime:m,b64:String(r.result).split(',')[1]})};r.onerror=function(){ng(new Error('この写真は開けませんでした'))};r.readAsDataURL(file);
+    };
+    im.src=u;
+  });
+}
+function ask(pic){
+  var ac=new AbortController(),t=setTimeout(function(){ac.abort()},60000);
+  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},signal:ac.signal,body:JSON.stringify({fn:'ticketRead',args:[[{b64:pic.b64,mime:pic.mime}]]})})
+    .then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error);return j.result.players||[]})
+    .finally(function(){clearTimeout(t)});
+}
+function fill(w,p){
+  if(!w.name.dataset.touched)w.name.value=p.name||'';
+  if(!w.id.dataset.touched)w.id.value=p.id||'';
+  var has=function(s,v){return [].some.call(s.options,function(o){return o.value===v})};
+  if(p.rank&&has(w.rank,p.rank+'位'))w.rank.value=p.rank+'位';
+  if(p.tickets&&has(w.num,p.tickets+'枚'))w.num.value=p.tickets+'枚';
+  w.note=!p.name&&!p.id?'読み取れませんでした':!p.id?'IDが読めませんでした':!p.name?'登録名が読めませんでした':p.unsure?'読みにくい文字があります':/[OIl]/.test(p.id)?LOOK:'';
+}
+function show(w,pic){if(pic.src){w.shot.querySelector('img').src=pic.src;w.shot.hidden=false;w.shot.parentNode.classList.add('pic')}}
+function read(w,pic){
+  w.busy=true;w.note='';w.retry=null;draw();
+  return ask(pic).then(function(ps){
+    if(wins.indexOf(w)<0)return;
+    fill(w,ps[0]||{});
+    // 1枚に何人も写っているときは、人数分の枠に分ける
+    var rest=ps.slice(1),over=0;
+    rest.forEach(function(p){var n=add();if(!n){over++;return}show(n,pic);fill(n,p)});
+    if(over)flash(MAX+'人まで');
+  }).catch(function(e){
+    w.note=/混み合|上限/.test(e.message)?'混雑で読めませんでした':'読み取れませんでした';w.retry=function(){read(w,pic)};
+  }).then(function(){w.busy=false;draw()});
+}
+var LOOK='0とO、1とIとl に注意',flashText='',undo=null;
+function grow(f){f.style.height='48px';if(f.scrollHeight>50)f.style.height=f.scrollHeight+2+'px'}
+addEventListener('resize',function(){wins.forEach(function(w){grow(w.name);grow(w.id)})});
+function jump(){var n=document.querySelector('.in.need');if(!store)scrollTo(0,0);else if(n){n.scrollIntoView({block:'center'});n.focus()}}
+$('left').onclick=function(){if(undo){var u=undo;undo=null;wins=u;u.forEach(function(w){$('wins').append(w.el)});draw()}else jump()};
+function flash(t){flashText=t;draw();setTimeout(function(){flashText='';draw()},5000)}
+
+/** 写真を受け取る。1枚ごとに1人分の枠を作り、2枚ずつ読み取る */
+function take(files){
+  files=[].filter.call(files,function(f){return /^image\//.test(f.type)||/\.hei[cf]$/i.test(f.name)});
+  if(!files.length)return;
+  var jobs=[];
+  files.forEach(function(f){var w=add();if(w){w.busy=true;jobs.push([w,f])}});
+  if(jobs.length<files.length)flash(MAX+'人まで。残りは次の報告で');
+  draw();
+  var next=function(){
+    var j=jobs.shift();if(!j)return;
+    return shrink(j[1]).then(function(pic){show(j[0],pic);return read(j[0],pic)},function(e){j[0].busy=false;j[0].note=e.message;draw()}).then(next);
+  };
+  next();next();
+}
+$('file').onchange=function(){take(this.files);this.value=''};
+['dragover','dragleave','drop'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault();$('photo').classList.toggle('over',n==='dragover');if(n==='drop')take(e.dataTransfer.files)})});
+document.addEventListener('paste',function(e){var f=e.clipboardData&&e.clipboardData.files;if(f&&f.length){e.preventDefault();take(f)}});
+
+function link(){
+  var q=['usp=pp_url'],s=function(k,v){q.push('entry.'+k+'='+encodeURIComponent(v))};
+  s(HEAD.store,'casa'+store);s(HEAD.staff,$('staff').value.trim());s(HEAD.day,$('day').value);
+  sorted().forEach(function(w,i,a){var p=P[i];s(p[0],w.rank.value);s(p[1],w.num.value);s(p[2],w.name.value.trim());s(p[3],w.id.value.trim());s(p[4],CHECK);
+    if(p[5])s(p[5],i<a.length-1?'はい':'チケット獲得者報告を終了する')});
+  return FORM+'?'+q.join('&');
+}
+function sorted(){return wins.slice().sort(function(a,b){return parseInt(a.rank.value,10)-parseInt(b.rank.value,10)||a.key-b.key})}
+
+/** 足りない所を数えて、画面をそろえる */
+function draw(){
+  var lack=[];
+  [].forEach.call($('stores').children,function(b){b.setAttribute('aria-pressed',b.textContent===store)});
+  $('stores').classList.toggle('need',!store);if(!store)lack.push('店舗');
+  var who={},need=function(f,n,on,i){var e=!f.value.trim();f.classList.toggle('need',e&&on!==false);if(!e)return;if(i){if(!who[n]){who[n]=[];lack.push(n)}who[n].push(i)}else lack.push(n)};
+  need($('staff'),'担当者');need($('day'),'開催日');
+  $('yest').setAttribute('aria-pressed',$('day').value===dayAt(-1));$('today').setAttribute('aria-pressed',$('day').value===dayAt(0));
+  var busy=false,ids={},ranks={};
+  wins.forEach(function(w){var i=w.id.value.trim();if(i)ids[i]=(ids[i]||0)+1;ranks[w.rank.value]=(ranks[w.rank.value]||0)+1});
+  wins.forEach(function(w,i){
+    w.el.querySelector('h2').textContent=(i+1)+'人目';
+    w.el.querySelector('.del').setAttribute('aria-label',(i+1)+'人目を消す');
+    if(w.busy)busy=true;
+    need(w.name,'登録名',!w.busy,i+1);need(w.id,'ID',!w.busy,i+1);need(w.rank,'順位',true,i+1);need(w.num,'獲得枚数',true,i+1);
+    var same=ids[w.id.value.trim()]>1?'同じIDの人がいます':w.rank.value&&ranks[w.rank.value]>1?'同じ順位の人がいます':'';
+    var t=w.busy?'読み取り中':w.note||same;
+    w.msg.hidden=!t;w.msg.className='msg'+(w.busy?' read':t===LOOK?' kana':'');w.msg.textContent='';
+    if(t){if(w.busy){var s=document.createElement('i');s.className='spin';w.msg.append(s)}w.msg.append(t);
+      if(!w.busy&&w.retry){var b=document.createElement('button');b.type='button';b.textContent='もう一度読む';b.onclick=w.retry;w.msg.append(b)}}
+  });
+  wins.forEach(function(w){[w.name,w.id].forEach(grow)});
+  var full=wins.length>=MAX;
+  $('photo').hidden=full;$('hand').hidden=full;$('photo').classList.toggle('more',wins.length>0);
+  $('photoText').textContent=wins.length?'写真を足す':'写真を入れる';
+  var ok=wins.length&&!lack.length&&!busy,go=$('go');
+  var first=lack[0]&&(who[lack[0]]?(who[lack[0]].length===wins.length&&wins.length>1?'全員':who[lack[0]].join('・')+'人目')+'の'+lack[0]:lack[0]);
+  $('left').textContent=flashText||(undo?'消した入力を元に戻す':busy?'読み取り中':!wins.length?'':lack.length?'残り：'+first+(lack.length>1?'　ほか'+(lack.length-1)+'つ':''):'写真と同じか確かめてください');
+  $('left').hidden=!$('left').textContent;
+  go.textContent=wins.length?'フォームを開く（'+wins.length+'人分）':'フォームを開く';
+  go.classList.toggle('off',!ok);go.setAttribute('aria-disabled',!ok);
+  if(ok){go.href=link();go.target='_blank';go.rel='noopener noreferrer'}else{go.removeAttribute('href')}
+}
+$('go').onclick=function(e){
+  if(this.getAttribute('aria-disabled')==='true'){e.preventDefault();jump();return}
+  $('times').textContent=wins.length+1;
+  setTimeout(function(){$('after').showModal()},300);
+};
+$('fresh').onclick=function(){undo=wins;wins.forEach(function(w){w.el.remove()});wins=[];$('after').close();draw();scrollTo(0,0)};
+$('back').onclick=function(){$('after').close()};
+$('view').onclick=function(){this.close()};
+draw();
+})();
+</script>
+</body>
+</html>
