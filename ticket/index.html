@@ -187,12 +187,14 @@ function ask1(pic){
     .then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error);return j.result.players||[]})
     .finally(function(){clearTimeout(t)});
 }
-/** たまに返事が来ないまま止まるので、15秒待って来なければもう1回送り、早い方を使う */
+/** たまに返事が来ないまま止まるので、12秒おきに最大3回送り、一番早い返事を使う */
 function ask(pic){
   return new Promise(function(ok,ng){
-    var left=1,second=function(){if(second.done)return;second.done=true;left++;ask1(pic).then(ok,fail)},fail=function(e){if(--left===0){clearTimeout(t);ng(e)}};
-    var t=setTimeout(second,15000);
-    ask1(pic).then(function(v){clearTimeout(t);ok(v)},fail);
+    var sent=0,left=0,over=false,t;
+    var end=function(f,v){if(over)return;over=true;clearTimeout(t);f(v)};
+    var send=function(){if(over)return;sent++;left++;if(sent<3)t=setTimeout(send,12000);
+      ask1(pic).then(function(v){end(ok,v)},function(e){if(--left===0)end(ng,e)})};
+    send();
   });
 }
 function fill(w,p){
