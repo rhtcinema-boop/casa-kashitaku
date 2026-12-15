@@ -181,13 +181,22 @@ function shrink(file){
     im.src=u;
   });
 }
-function ask(pic){
+function ask1(pic){
   var ac=new AbortController(),t=setTimeout(function(){ac.abort()},60000);
   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},signal:ac.signal,body:JSON.stringify({fn:'ticketRead',args:[[{b64:pic.b64,mime:pic.mime}]]})})
     .then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error);return j.result.players||[]})
     .finally(function(){clearTimeout(t)});
 }
+/** たまに返事が来ないまま止まるので、15秒待って来なければもう1回送り、早い方を使う */
+function ask(pic){
+  return new Promise(function(ok,ng){
+    var left=1,second=function(){if(second.done)return;second.done=true;left++;ask1(pic).then(ok,fail)},fail=function(e){if(--left===0){clearTimeout(t);ng(e)}};
+    var t=setTimeout(second,15000);
+    ask1(pic).then(function(v){clearTimeout(t);ok(v)},fail);
+  });
+}
 function fill(w,p){
+  p.id=String(p.id||'').replace(/^ID[\s:：]+/i,'');
   if(!w.name.dataset.touched)w.name.value=p.name||'';
   if(!w.id.dataset.touched)w.id.value=p.id||'';
   var has=function(s,v){return [].some.call(s.options,function(o){return o.value===v})};
